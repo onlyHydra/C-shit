@@ -1,0 +1,58 @@
+Errors in total and validation:
+
+	-Program/invocation :
+		1 Exact number of arguments ( input file )
+		2 Check input file is readable
+	-Input file format( the file given as program argument)
+		1. First line header should be "date | value" 
+		2. Each non-header line must contain '|' separator
+		3. Empty lines (skip according to subject)
+		4. Maybe trim leading/trailing whitespace from date and value tokens
+	-Database CSV (provided DB)
+		1. File must be openable and non-Empty
+		2. Header must be exactly "date,exchange_rate" ( or validate equivalent )
+		3. Each line must contain exactly one comma separating date and rate
+		4. Trim whitespace around fields
+		5. Validate no malformed lines, reject / skip 
+	-Date format validation (both input file and DB dates)
+		1. Must match YYYY-MM-DD exactly (four digits, dash, two digits, dash, two digits)
+		2. Year: reasonable numeric range ( validate integer conversion). Optionally enforce >=0 and not higher than current year
+		3. Month: 01... 12.
+		4. Day: valid for the given month (jan 1..31, Apr 1..30,Feb 1..28/29)
+		5. Leap-year check for Feb 29 (year divisible by , not by 100 unless by 400)
+		6. Reject dates with non-digit characters, wrong separators, wrong lengths.
+		7. Detect impossible dates (eg. 2001-42-42)
+	-Numeric value validation (value from input file)
+		1. Allow integer or floating-point decimal notation(digits and at most one decimal point)
+		2. Reject scientific notation or other non-standard fromats unless explicitly allowed.
+		3. Reject non-numeric tokens (letters,extra symbols)
+		4. Enforce sign: value must be non-negative (>= 0). Negative -> error.
+		5. Protect against integer overflow or extremely large strings
+		6. Disallow multiple decimal points or empty value tokens
+	-Numeric validation (exchange_rate from DB)
+		1. Must be numeric (float supported)
+		2. Must be non-negative (or positive if DB guarantees > 0)
+		3. Handle decimal separator as '.'; reject commas unless explicitly normalized
+	-Lookup / computation rules
+		1. If input data exists in DB, use that date's exchange_rate
+		2. If input date does not exist: find closest earlier date in DB (largest DB date < input date)
+			2.1 If no earlier DB date exists (input date earlier than DB first date): error or "no rate avaible"
+		3. DB should be treated as sorted by date; if not, sort or use a container that sorts keys
+		4. Handle duplicate dates in DB (decide policy: first, last, or error). Typically use last or the stored value for that date.
+	-Edge cases and robustness
+		1. Leading/trailing whitespace in any tokens
+		2. Extra fields in lines(more than two fields)
+		3. Blank or comment lines
+		4. Malformed lines should not crash program; report and continue.
+		5. Locale issues (decimal comma vs dot) -- normalize or reject.
+		6. Large input files: use streaming; avoid reading whole file into memory if not necessary.
+	-Error reporting / messages
+		1. Use clear, consistent messages matching subject examples:
+			1.1 "Error: could not open file"
+			1.2 "Error: bad input => <line>"
+			1.3 "Error: not a positive number."
+			1.4 "Error: too large a number."
+		2 For DB errors
+			2.1 "Error:CSV file can't be opened"
+			2.2 "Error:Bad header in CSV file"
+			2.3 "Error:Empty file"
